@@ -1,0 +1,59 @@
+{
+  "name": "@agentruntime-labs/browser-agent",
+  "version": "0.2.2",
+  "description": "Let the AI apps you run on your own computer work in your real browser tabs: MCP server, command line and Chrome extension",
+  "type": "module",
+  "bin": {
+    "browser-agent": "bin/browser-agent.js"
+  },
+  "files": [
+    "skills",
+    "bin",
+    "cli",
+    "docs",
+    "LICENSE",
+    "NOTICE",
+    "CHANGELOG.md",
+    "SECURITY.md",
+    "extension",
+    "server/dist",
+    "!server/dist/**/*.map",
+    "README.md"
+  ],
+  "scripts": {
+    "build:server": "npm run build --prefix server",
+    "build:firefox": "node scripts/build-firefox.mjs",
+    "prepublishOnly": "npm run build:server",
+    "doctor": "node ./cli/main.mjs doctor"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "jimp": "^1.6.0",
+    "ws": "^8.20.1",
+    "zod": "^4.4.3"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "mcp",
+    "cursor",
+    "claude",
+    "browser-automation",
+    "chrome-extension",
+    "firefox"
+  ],
+  "homepage": "https://www.agentruntime.io/labs/browser-agent",
+  "license": "Apache-2.0",
+  "author": "AgentRuntime Labs",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/agentruntime-io/browser-agent.git"
+  },
+  "bugs": {
+    "url": "https://github.com/agentruntime-io/browser-agent/issues"
+  }
+}

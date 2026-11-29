@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Confirm action</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        margin: 16px;
+        max-width: 480px;
+      }
+      h1 {
+        font-size: 1.1rem;
+        margin-top: 0;
+      }
+      .risk {
+        font-weight: 600;
+      }
+      pre {
+        white-space: pre-wrap;
+        background: #f4f4f4;
+        padding: 8px;
+        border-radius: 6px;
+        font-size: 13px;
+      }
+      .actions {
+        display: flex;
+        gap: 8px;
+        margin-top: 16px;
+      }
+      button {
+        flex: 1;
+        padding: 10px;
+      }
+      .deny {
+        background: #eee;
+      }
+      .approve {
+        background: #0a6;
+        color: white;
+        border: none;
+      }
+    </style>
+  </head>
+  <body>
+    <h1 id="title">Confirmation</h1>
+    <p>Risk: <span id="risk" class="risk"></span></p>
+    <p id="suggested" style="display: none"></p>
+    <pre id="summary"></pre>
+    <div class="actions">
+      <button type="button" class="deny" id="deny">Deny</button>
+      <button type="button" class="approve" id="approve">Approve</button>
+    </div>
+    <script src="approval.js"></script>
+  </body>
+</html>

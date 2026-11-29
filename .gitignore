@@ -1,0 +1,14 @@
+node_modules/
+dist/
+extension-firefox/
+*.log
+.DS_Store
+.env
+.env.*
+server/.pw-user-data/
+server/test-results/
+server/playwright-report/
+server/playwright/.cache/
+logs/
+
+.live-test/

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Set up AgentRuntime Browser Agent</title>
+    <style>
+      :root { --bg:#fff; --card:#fff; --text:#0f172a; --muted:#475569; --line:#cbd5e1; --accent:#0f172a; --accent-text:#fff; --soft:#f1f5f9; --tile:#ffffff; --tile-line:#94a3b8; }
+      @media (prefers-color-scheme: dark) {
+        :root { --bg:#0a0a0b; --card:#111113; --text:#f4f4f5; --muted:#c4c4cd; --line:#46464e; --accent:#fafafa; --accent-text:#0a0a0b; --soft:#18181b; --tile:#232328; --tile-line:#5a5a64; }
+      }
+      * { box-sizing: border-box; }
+      body { margin:0; background:var(--bg); color:var(--text); font:15px/1.55 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; }
+      main { max-width: 720px; margin: 0 auto; padding: 40px 20px 64px; }
+      .brand { display: flex; align-items: center; gap: 14px; margin: 0 0 10px; }
+      .logo { width: 52px; height: 52px; flex: none; }
+      @media (prefers-color-scheme: dark) { .logo { filter: invert(1); } }
+      h1 { font-size: 26px; margin: 0; line-height: 1.2; }
+      .more { margin-top: 36px; }
+      .more h2 { margin-bottom: 12px; color: var(--text); }
+      .products { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      @media (max-width: 560px) { .products { grid-template-columns: 1fr; } }
+      .product { border: 1.5px solid var(--tile-line); border-radius: 12px; padding: 16px; background: var(--tile); }
+      .product h3 { margin: 0 0 4px; font-size: 16px; color: var(--text); }
+      .product p { margin: 0 0 12px; color: var(--text); opacity: .86; font-size: 13.5px; }
+      .product a.btn { display: inline-block; padding: 8px 14px; border-radius: 8px; border: 1.5px solid var(--accent); background: var(--accent); color: var(--accent-text); text-decoration: none; font-weight: 700; font-size: 13px; }
+      .product a.btn:hover { opacity: .88; }
+      .product code.mini { display: block; margin: 0 0 12px; padding: 7px 9px; font-size: 12px; border: 1px solid var(--tile-line); background: var(--bg); color: var(--text); }
+      .lead { color: var(--muted); margin: 0 0 28px; }
+      section { border:1px solid var(--line); border-radius: 10px; padding: 18px 20px; margin: 14px 0; background: var(--card); }
+      h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); margin: 0 0 10px; }
+      .step { font-weight: 600; margin: 0 0 6px; }
+      .cmd { display:flex; gap:8px; align-items:stretch; margin: 8px 0; }
+      code { flex:1; display:block; background:var(--soft); border:1px solid var(--line); border-radius:8px; padding:9px 12px; font:13px ui-monospace, Consolas, monospace; overflow-x:auto; white-space:nowrap; }
+      button { font:inherit; font-weight:600; padding:8px 14px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--text); cursor:pointer; }
+      button:hover { background:var(--soft); }
+      a { color: var(--text); }
+      .muted { color: var(--muted); font-size: 13px; }
+      ul { margin: 6px 0 0 18px; padding: 0; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="brand"><img class="logo" src="assets/agentruntime-logo.svg" alt="AgentRuntime" /><h1>AgentRuntime Browser Agent is installed</h1></div>
+      <p class="lead">This extension does nothing on its own. It is the browser half of a small helper that runs on your computer, so the AI tools you use (Claude Desktop, Cursor) or your own scripts can work in your Chrome. Everything stays on your computer.</p>
+
+      <section>
+        <h2>Step 1: install the helper</h2>
+        <p class="step">You need Node.js 18 or newer. Then run this in a terminal:</p>
+        <div class="cmd"><code id="c1">npx @agentruntime-labs/browser-agent install</code><button data-copy="c1">Copy</button></div>
+        <p class="muted">It sets up Claude Desktop and Cursor. Restart them afterwards. Prefer a plain command line with no AI app? Run <code style="display:inline;padding:2px 6px">npm install -g @agentruntime-labs/browser-agent</code> and then <code style="display:inline;padding:2px 6px">browser-agent status</code>.</p>
+      </section>
+
+      <section>
+        <h2>Step 2: connect this Chrome profile</h2>
+        <p class="step">Click the extension's icon (pin it from the puzzle-piece menu if you don't see it).</p>
+        <ul>
+          <li>It connects by itself within about 30 seconds of the helper running. The pill at the top says <strong>Connected</strong>.</li>
+          <li>Give this Chrome profile a name (for example <em>work</em>) so agents can tell your profiles apart.</li>
+          <li>Choose which tabs agents may use: <strong>Freeform</strong> (any tab), <strong>Follow</strong> (only the tab you are on) or <strong>Pinned</strong> (only tabs you pin).</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Step 3: try it</h2>
+        <div class="cmd"><code id="c2">browser-agent call get_current_tab</code><button data-copy="c2">Copy</button></div>
+        <p class="muted">Or ask your AI app to "take a screenshot of my current tab". The extension itself talks only to 127.0.0.1 on your own computer. What an agent reads from a page goes to the AI app you connected.</p>
+      </section>
+
+      <div class="more">
+        <h2>More from AgentRuntime</h2>
+        <div class="products">
+          <div class="product">
+            <h3>AgentRuntime</h3>
+            <p>Build AI workflows, run them with human approval, and trace every run, in one console.</p>
+            <a class="btn" href="https://agentruntime.io" target="_blank" rel="noopener">Learn more</a>
+          </div>
+          <div class="product">
+            <h3>Desktop Agent</h3>
+            <p>Control the apps outside the browser: mouse, keyboard, clipboard and window screenshots. Windows today.</p>
+            <code class="mini" id="c3">npx @agentruntime-labs/desktop-agent install</code>
+            <a class="btn" href="https://www.npmjs.com/package/@agentruntime-labs/desktop-agent" target="_blank" rel="noopener">View on npm</a>
+          </div>
+        </div>
+      </div>
+
+      <p class="muted">Help and docs: <a href="https://www.npmjs.com/package/@agentruntime-labs/browser-agent" target="_blank" rel="noopener">@agentruntime-labs/browser-agent on npm</a>. <a href="https://www.agentruntime.io/legal/browser-agent-privacy" target="_blank" rel="noopener">Privacy policy</a>. Licensed under Apache-2.0.</p>
+    </main>
+    <script src="welcome.js"></script>
+  </body>
+</html>

@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>AgentRuntime Browser Agent</title>
+    <style>
+      :root {
+        --bg: #ffffff;
+        --card: #ffffff;
+        --text: #0f172a;
+        --muted: #475569;
+        --line: #e2e8f0;
+        --accent: #0f172a;
+        --accent-text: #ffffff;
+        --soft: #f1f5f9;
+        --ok: #16a34a;
+        --err: #b91c1c;
+        --field: #ffffff;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0a0a0b;
+          --card: #111113;
+          --text: #f4f4f5;
+          --muted: #bcbcc6;
+          --line: #3a3a40;
+          --accent: #fafafa;
+          --accent-text: #0a0a0b;
+          --soft: #18181b;
+          --ok: #4ade80;
+          --err: #f87171;
+          --field: #0a0a0b;
+        }
+      }
+      * { box-sizing: border-box; }
+      [hidden] { display: none !important; }
+      body {
+        font: 13px/1.45 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+        margin: 0;
+        width: 360px;
+        background: var(--bg);
+        color: var(--text);
+      }
+      header {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 12px 14px 10px; border-bottom: 1px solid var(--line); margin-bottom: 10px;
+      }
+      .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+      .logo { width: 30px; height: 30px; flex: none; }
+      @media (prefers-color-scheme: dark) { .logo { filter: invert(1); } }
+      h1 { font-size: 14px; margin: 0; letter-spacing: 0; line-height: 1.2; min-width: 0; }
+      header { gap: 8px; }
+      .ver { display: block; color: var(--muted); font-size: 11px; font-weight: 400; }
+      .pill {
+        display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600;
+        padding: 3px 10px; border-radius: 999px; white-space: nowrap; flex: none; border: 1px solid var(--line); color: var(--muted); background: var(--card);
+      }
+      .pill.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+      .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+      .pill.on .dot { background: var(--ok); }
+      main { padding: 0 12px 12px; display: grid; gap: 8px; }
+      section {
+        background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px;
+      }
+      h2 { font-size: 10.5px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); margin: 0 0 8px; font-weight: 700; }
+      .row { display: flex; gap: 8px; align-items: center; }
+      .row > .grow { flex: 1; min-width: 0; }
+      input[type=text], input[type=number], input[type=password] {
+        width: 100%; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px;
+        background: var(--field); color: var(--text); font: inherit;
+      }
+      input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+      button {
+        font: inherit; font-weight: 600; padding: 7px 12px; border-radius: 7px; cursor: pointer;
+        border: 1px solid var(--line); background: var(--card); color: var(--text);
+      }
+      button:hover { background: var(--soft); }
+      button.primary:hover { background: var(--accent); opacity: .88; }
+      button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+      button.small { padding: 5px 9px; font-size: 12px; }
+      .hint { color: var(--muted); font-size: 12px; margin-top: 6px; }
+      .conn-title { font-weight: 700; font-size: 14px; }
+      .cmdbox { display:block; margin: 8px 0 2px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--soft); font: 12px ui-monospace, Consolas, monospace; overflow-x: auto; white-space: nowrap; user-select: all; }
+      .conn-title + .hint { margin-top: 2px; margin-bottom: 8px; }
+      .id { font-family: ui-monospace, Consolas, monospace; font-size: 11px; color: var(--muted); }
+      .agents { display: grid; gap: 4px; margin-bottom: 8px; }
+      .agent { display: flex; justify-content: space-between; font-size: 12px; padding: 6px 8px; border-radius: 6px; background: var(--soft); }
+      .agent span:last-child { color: var(--muted); }
+      .seg { display: flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+      .seg button { flex: 1; border: 0; border-radius: 0; background: transparent; font-weight: 500; }
+      .seg button:hover { background: var(--soft); }
+      .seg button.active, .seg button.active:hover { background: var(--accent); color: var(--accent-text); font-weight: 600; }
+      .switch { position: relative; width: 38px; height: 22px; flex: none; }
+      .switch input { opacity: 0; width: 100%; height: 100%; margin: 0; position: absolute; cursor: pointer; z-index: 1; }
+      .track { position: absolute; inset: 0; border-radius: 999px; background: var(--line); border: 1px solid var(--line); transition: background .15s; }
+      .track::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--card); box-shadow: 0 0 0 1px var(--line); transition: transform .15s; }
+      .switch input:checked + .track { background: var(--accent); }
+      .switch input:checked + .track::after { transform: translateX(16px); }
+      label.check { display: flex; gap: 8px; align-items: center; font-size: 12px; margin-top: 8px; }
+      details { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
+      summary { cursor: pointer; font-weight: 600; font-size: 12px; color: var(--muted); }
+      details[open] summary { margin-bottom: 8px; }
+      .stack { display: grid; gap: 8px; }
+      .fieldlabel { font-size: 12px; color: var(--muted); display: block; margin-bottom: 3px; }
+      #status { min-height: 18px; font-size: 12px; color: var(--muted); padding: 0 2px; }
+      #status.ok { color: var(--ok); }
+      #status.err { color: var(--err); }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand"><img class="logo" src="assets/agentruntime-logo.svg" alt="AgentRuntime" /><h1>AgentRuntime Browser Agent<span class="ver" id="ver"></span></h1></div>
+      <span class="pill" id="pill"><span class="dot"></span><span id="pillText">Not connected</span></span>
+    </header>
+
+    <main>
+      <section>
+        <h2>Connection</h2>
+        <div class="conn-title" id="connTitle"></div>
+        <div class="hint" id="connText"></div>
+        <code class="cmdbox" id="cmdBox" hidden></code>
+        <div class="agents" id="agents"></div>
+        <div class="row" id="connActions"></div>
+        <div class="hint" id="connMore"></div>
+        <button id="connect" type="button" hidden>Connect</button>
+        <button id="disconnect" type="button" hidden>Disconnect</button>
+      </section>
+
+      <section>
+        <h2>This Chrome profile</h2>
+        <div class="row">
+          <div class="grow"><input id="label" type="text" maxlength="60" placeholder="Name this profile" aria-label="Profile name" /></div>
+          <button id="saveLabel" class="primary" type="button">Save</button>
+        </div>
+        <div class="hint" id="labelHint"></div>
+        <div class="hint"><span class="id" id="instanceId"></span></div>
+      </section>
+
+      <section>
+        <h2>Which tabs agents can use</h2>
+        <div class="seg" id="tabMode">
+          <button id="modeFreeform" type="button">Freeform</button>
+          <button id="modeFollow" type="button">Follow</button>
+          <button id="modePinned" type="button">Pinned</button>
+        </div>
+        <div class="hint" id="modeHelp"></div>
+        <div id="pinBox" hidden>
+          <div class="agents" id="pinList"></div>
+          <button id="pinThis" class="small" type="button">Pin this tab</button>
+        </div>
+        <div class="hint" id="tabLive"></div>
+      </section>
+
+      <section>
+        <h2>Chrome DevTools features</h2>
+        <div class="row">
+          <div class="grow"><strong>Allow DevTools access</strong>
+            <div class="hint" style="margin-top:2px" id="devtoolsNote"></div></div>
+          <label class="switch" title="Allow or remove the debugger permission">
+            <input id="devtools" type="checkbox" aria-label="Allow DevTools access" /><span class="track"></span>
+          </label>
+        </div>
+        <div class="row" style="margin-top:6px"><button id="devtoolsKeep" class="small" type="button" hidden>Keep on until I turn it off</button></div>
+        <label class="check"><input id="autoDevtools" type="checkbox" checked /> Ask me when a tool needs it</label>
+      </section>
+
+      <details>
+        <summary>Advanced</summary>
+        <div class="stack">
+          <div>
+            <span class="fieldlabel">WebSocket port (start of the scan range)</span>
+            <input id="port" type="number" value="18791" />
+          </div>
+          <div>
+            <span class="fieldlabel">Pairing token (get it with: browser-agent token)</span>
+            <input id="token" type="password" autocomplete="off" placeholder="paste the token here" />
+          </div>
+          <label class="check" style="margin-top:0"><input id="allowEval" type="checkbox" /> Allow page script evaluation (browser_evaluate). Off by default.</label>
+          <div class="row">
+            <button id="copyPairing" class="small" type="button">Copy pairing info</button>
+            <button id="copyMcpSnippet" class="small" type="button">Copy Cursor config</button>
+          </div>
+        </div>
+      </details>
+
+      <div class="hint"><a href="#" id="openGuide">Setup guide</a> &middot; More from AgentRuntime: <a href="https://agentruntime.io" target="_blank" rel="noopener">AgentRuntime</a>, <a href="https://www.npmjs.com/package/@agentruntime-labs/desktop-agent" target="_blank" rel="noopener">Desktop Agent</a></div>
+      <div id="status"></div>
+    </main>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Rich editor fixture</title>
+</head>
+<body>
+  <h1>Rich editor fixture</h1>
+  <p id="status">ready</p>
+  <div id="editor" contenteditable="true" role="textbox" aria-label="Message"></div>
+  <button id="submit" type="button" disabled>Submit</button>
+  <script>
+    (function () {
+      var editor = document.getElementById('editor');
+      var submit = document.getElementById('submit');
+      var editorAccepted = false;
+      editor.addEventListener('beforeinput', function (e) {
+        if (e.inputType === 'insertText' && e.data) {
+          editorAccepted = true;
+        }
+      });
+      editor.addEventListener('input', function () {
+        var t = (editor.textContent || '').trim();
+        submit.disabled = !(editorAccepted && t.length > 0);
+        document.getElementById('status').textContent = submit.disabled ? 'blocked' : 'ready';
+      });
+      submit.addEventListener('click', function () {
+        if (!submit.disabled) {
+          document.getElementById('status').textContent = 'submitted';
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
