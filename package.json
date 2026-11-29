@@ -51,7 +51,7 @@
   "author": "AgentRuntime Labs",
   "repository": {
     "type": "git",
-    "url": "https://github.com/agentruntime-io/browser-agent.git"
+    "url": "git+https://github.com/agentruntime-io/browser-agent.git"
   },
   "bugs": {
     "url": "https://github.com/agentruntime-io/browser-agent/issues"
