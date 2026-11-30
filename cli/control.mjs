@@ -273,7 +273,7 @@ export async function control(cmd, rest) {
       if (!flags.detached) {
         console.log(`browser-agent daemon: pid ${info.pid}, extension port ${info.wsPort}, control port ${info.httpPort}`);
         console.log('The Chrome extension connects on its own within ~30 s. Ctrl+C to stop.');
-        console.log('First time, or "Pairing token needed" in the popup? Run  browser-agent token  and paste it in the popup (Advanced), then Connect.');
+        console.log('"Pairing token needed" in the popup? The helper was started with --require-token: run  browser-agent token  and paste it in the popup (Advanced), then Connect.');
       }
       return 'keep-running';
     }
@@ -297,7 +297,7 @@ export async function control(cmd, rest) {
       const text = out.content.find((c) => c.type === 'text')?.text ?? '';
       const connected = !out.isError;
       console.log(`daemon: running (pid ${info.pid}, extension port ${info.wsPort}, control port ${info.httpPort})`);
-      console.log(`extension: ${connected ? 'connected' : 'NOT connected'}${connected ? '' : ' (reload the extension or click Connect in its popup; first time: pair it with the token from  browser-agent token )'}`);
+      console.log(`extension: ${connected ? 'connected' : 'NOT connected'}${connected ? '' : ' (reload the extension or click Connect in its popup; if it says "Pairing token needed", paste the token from  browser-agent token )'}`);
       if (!connected && flags.json) console.log(text);
       return connected ? 0 : 1;
     }

@@ -79,7 +79,8 @@ export async function runDaemon(opts = {}) {
 
   const transport = new StdioClientTransport({
     command: process.execPath,
-    // No --insecure-no-token: the server uses the shared pairing token (~/.ar_browser/bridge-token).
+    // No pairing token unless BROWSER_AGENT_REQUIRE_TOKEN=1 is set (the server inherits this environment); then it uses the
+    // shared token in ~/.ar_browser/bridge-token.
     args: [SERVER_MAIN],
     env: { ...process.env, BROWSER_AGENT_WS_PORT: String(wsPort) },
     stderr: 'ignore',

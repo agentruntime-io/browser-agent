@@ -12,7 +12,7 @@
 |--------|------------|---------|
 | **Local agent (LLM + MCP client)** | Calls tools with high autonomy | Constrained by the tab mode, opt-in confirmations, and the navigate discipline the helper applies. |
 | **Local MCP server** | Sees tool args and results | Must not phone home; logs controllable. |
-| **Other local processes** | May try `127.0.0.1` | WebSocket requires the pairing token (`~/.ar_browser/bridge-token`), except in `--insecure-no-token` dev mode. |
+| **Other local processes, other extensions** | May try `127.0.0.1` | By default the bridge accepts any extension origin or a client with no `Origin`. Start the helper with `--require-token` (`browser-agent install --require-token`) to also require the pairing token in `~/.ar_browser/bridge-token`: it stops other extensions and other users' programs, not malware running as you (it can read that file). |
 | **Web pages** | Cannot call MCP directly; can open a WebSocket to `127.0.0.1` from page script | The bridge refuses every handshake whose `Origin` is not the extension's (`chrome-extension://`, `moz-extension://`) or absent, with the token on or off. Extension must not expose a page-invokable automation API. |
 
 ## Tool tiers (as shipped)

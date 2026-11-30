@@ -5,9 +5,24 @@ import path from 'node:path';
 import { arBrowserRoot } from './arBrowserPaths.js';
 
 /**
- * The pairing token: one secret per computer, shared by every helper process (Cursor, Claude Desktop, the command-line
- * daemon). The user pastes it into the extension popup once; the extension keeps it and sends it with every connection.
- * It lives next to the other helper data, in ~/.ar_browser (override with BROWSER_AGENT_HOME).
+ * Whether the helper asks the extension for the pairing token. Off by default: the Origin check (bridge.ts) already keeps
+ * web pages out, and an install that needs no extra step is worth more than the little a token adds on top. Turn it on with
+ * `--require-token` or BROWSER_AGENT_REQUIRE_TOKEN=1. The older `--insecure-no-token` flag is accepted and does nothing:
+ * it names what is now the default.
+ */
+export function tokenRequired(argv: readonly string[], env: NodeJS.ProcessEnv = process.env): boolean {
+    if (argv.includes('--require-token')) {
+        return true;
+    }
+    const v = env['BROWSER_AGENT_REQUIRE_TOKEN']?.trim().toLowerCase();
+    return v === '1' || v === 'true' || v === 'yes' || v === 'on';
+}
+
+/**
+ * The pairing token, used only when the helper requires it (see tokenRequired): one secret per computer, shared by every
+ * helper process (Cursor, Claude Desktop, the command-line daemon). The user pastes it into the extension popup once; the
+ * extension keeps it and sends it with every connection. It lives next to the other helper data, in ~/.ar_browser
+ * (override with BROWSER_AGENT_HOME).
  */
 export function bridgeTokenPath(): string {
     return path.join(arBrowserRoot(), 'bridge-token');

@@ -8,7 +8,7 @@ import {
     type AutomationBackend
 } from './automationBackend.js';
 import { ExtensionBridge, getDefaultPortFromEnv } from './bridge.js';
-import { bridgeTokenPath, loadOrCreateBridgeToken } from './bridgeToken.js';
+import { bridgeTokenPath, loadOrCreateBridgeToken, tokenRequired } from './bridgeToken.js';
 import { ManagedBrowserBridge } from './managedBridge.js';
 import { registerBrowserTools } from './tools.js';
 import { policyTiersAppendix } from './policyTiers.js';
@@ -16,16 +16,15 @@ import { skillsInstructionsAppendix } from './skillsInstructions.js';
 import { bootstrapArBrowserAssets } from './arBrowserPaths.js';
 import { ToolRuntime } from './toolRuntime.js';
 
-function parseArgs(): { port: number; insecure: boolean; managed: boolean } {
+function parseArgs(): { port: number; requireToken: boolean; managed: boolean } {
     const argv = process.argv.slice(2);
-    let insecure = false;
     let managed = resolveDriverMode() === 'managed';
     const rest: string[] = [];
     for (const a of argv) {
-        if (a === '--insecure-no-token') {
-            insecure = true;
-        } else if (a === '--managed') {
+        if (a === '--managed') {
             managed = true;
+        } else if (a === '--require-token' || a === '--insecure-no-token') {
+            // Both are read by tokenRequired(); the second is the old name of what is now the default.
         } else {
             rest.push(a);
         }
@@ -33,7 +32,7 @@ function parseArgs(): { port: number; insecure: boolean; managed: boolean } {
     const port = rest[0] ? parseInt(rest[0]!, 10) : getDefaultPortFromEnv();
     return {
         port: Number.isFinite(port) && port > 0 ? port : getDefaultPortFromEnv(),
-        insecure,
+        requireToken: tokenRequired(argv, process.env),
         managed
     };
 }
@@ -47,7 +46,7 @@ function managedInstructions(): string {
 }
 
 async function main(): Promise<void> {
-    const { port, insecure, managed } = parseArgs();
+    const { port, requireToken, managed } = parseArgs();
     bootstrapArBrowserAssets();
 
     let backend: AutomationBackend;
@@ -62,20 +61,15 @@ async function main(): Promise<void> {
     } else {
         const bridge = new ExtensionBridge({
             port,
-            requireSessionToken: !insecure,
-            // One token per computer, shared by every helper, so the extension is paired once.
-            ...(insecure ? {} : { sessionToken: loadOrCreateBridgeToken() })
+            requireSessionToken: requireToken,
+            // When required: one token per computer, shared by every helper, so the extension is paired once.
+            ...(requireToken ? { sessionToken: loadOrCreateBridgeToken() } : {})
         });
         await bridge.start();
         console.error(`[browser-automation] WebSocket ws://127.0.0.1:${bridge.boundPort} (localhost only, extension origins only)`);
-        if (insecure) {
+        if (requireToken) {
             console.error(
-                '[browser-automation] WARNING: pairing token turned off (--insecure-no-token). Web pages are still refused, ' +
-                    'but any program on this computer can act as the extension. Run "browser-agent install" again to turn it back on.'
-            );
-        } else {
-            console.error(
-                `[browser-automation] Pairing token: ${bridgeTokenPath()} (show it with "browser-agent token", paste it once in the extension popup)`
+                `[browser-automation] Pairing token required: ${bridgeTokenPath()} (show it with "npx @agentruntime-labs/browser-agent token", paste it once in the extension popup)`
             );
         }
         console.error(`[browser-automation] BRIDGE_PORT=${bridge.boundPort}`);

@@ -30,21 +30,22 @@ export const MCP_SERVER_KEY = 'browser-agent';
 // Earlier installs used this key. Install and uninstall remove it, so a host never lists the server twice.
 export const LEGACY_MCP_SERVER_KEYS = ['browser-automation'];
 
-// The entry does not pass --insecure-no-token: the helper requires the pairing token (see `browser-agent token`).
-export function serverEntry(nodeExe, mainJs, port) {
+// The helper needs no pairing step by default. `requireToken` adds --require-token, which makes it ask the extension for the
+// pairing token (see `browser-agent token`). The old --insecure-no-token flag is never written: a re-run of install drops it.
+export function serverEntry(nodeExe, mainJs, port, { requireToken = false } = {}) {
   return {
     command: nodeExe,
-    args: [winPath(mainJs)],
+    args: [winPath(mainJs), ...(requireToken ? ['--require-token'] : [])],
     env: { BROWSER_AGENT_WS_PORT: String(port) },
   };
 }
 
-export function applyBrowserServer(doc, { nodeExe, mainJs, port, remove }) {
+export function applyBrowserServer(doc, { nodeExe, mainJs, port, remove, requireToken }) {
   for (const legacy of LEGACY_MCP_SERVER_KEYS) delete doc.mcpServers[legacy];
   if (remove) {
     delete doc.mcpServers[MCP_SERVER_KEY];
   } else {
-    doc.mcpServers[MCP_SERVER_KEY] = serverEntry(nodeExe, mainJs, port);
+    doc.mcpServers[MCP_SERVER_KEY] = serverEntry(nodeExe, mainJs, port, { requireToken });
   }
   return doc;
 }

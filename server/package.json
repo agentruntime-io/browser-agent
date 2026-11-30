@@ -7,7 +7,7 @@
   "scripts": {
     "build": "tsc",
     "start": "node dist/main.js",
-    "start:insecure": "node dist/main.js --insecure-no-token",
+    "start:require-token": "node dist/main.js --require-token",
     "test": "vitest run",
     "test:e2e": "npm run build && playwright test",
     "test:e2e:visible": "npm run build && cross-env PW_SLOW_MO=120 PW_E2E_HOLD_MS=15000 playwright test"
