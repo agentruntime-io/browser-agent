@@ -18,6 +18,7 @@ import {
     type WireEnvelope
 } from './protocol.js';
 import type { ExtensionBackend, ProfileInfo } from './automationBackend.js';
+import { findPeerPorts } from './peers.js';
 
 export { ProtocolError } from './protocol.js';
 
@@ -30,6 +31,15 @@ export interface ExtensionBridgeOptions {
     requireSessionToken?: boolean;
     /** The token the extension must send. Default: a random one for this process (main.ts passes the shared one from bridgeToken.ts). */
     sessionToken?: string;
+    /**
+     * Finds the other helpers on this computer (their ports), so the extension can connect to them without scanning.
+     * Default: look at the helper port range (peers.ts). Tests pass their own.
+     */
+    discoverPeers?: (selfPort: number) => Promise<number[]>;
+    /** How often the peer list is refreshed (default 20 s). */
+    peerRefreshMs?: number;
+    /** How often a ping, which carries the peer list, is sent to the extension (default 25 s). */
+    pingIntervalMs?: number;
 }
 
 /**
@@ -84,6 +94,12 @@ export class ExtensionBridge implements ExtensionBackend {
     private defaultTabs = new Map<string, number>();
     private pending = new Map<string, Pending>();
     private pingTimer: ReturnType<typeof setInterval> | null = null;
+    /** Other helpers found on this computer (ports), told to the extension in session.opened and in every ping. */
+    private peers: number[] = [];
+    private peerTimer: ReturnType<typeof setInterval> | null = null;
+    private readonly discoverPeers: (selfPort: number) => Promise<number[]>;
+    private readonly peerRefreshMs: number;
+    private readonly pingIntervalMs: number;
 
     constructor(options: ExtensionBridgeOptions = {}) {
         this.port = options.port ?? DEFAULT_WS_PORT;
@@ -91,6 +107,24 @@ export class ExtensionBridge implements ExtensionBackend {
         this.requireSessionToken = options.requireSessionToken ?? true;
         this.sessionSecret = options.sessionToken ?? randomBytes(32).toString('base64url');
         this.boundPort = this.port;
+        this.discoverPeers = options.discoverPeers ?? ((selfPort) => findPeerPorts({ selfPort }));
+        this.peerRefreshMs = options.peerRefreshMs ?? 20_000;
+        this.pingIntervalMs = options.pingIntervalMs ?? 25_000;
+    }
+
+    /** Look for other helpers now. A failure keeps the last list: the list is a convenience, never a reason to fail. */
+    private async refreshPeers(): Promise<void> {
+        try {
+            const found = await this.discoverPeers(this.boundPort);
+            this.peers = found.filter((p) => Number.isInteger(p) && p !== this.boundPort).sort((a, b) => a - b);
+        } catch {
+            /* keep the last list */
+        }
+    }
+
+    /** The ports of the other helpers found so far. */
+    getPeerPorts(): number[] {
+        return [...this.peers];
     }
 
     /** Refused origins already logged, so a page that retries in a loop cannot flood the log. */
@@ -277,12 +311,21 @@ export class ExtensionBridge implements ExtensionBackend {
         if (typeof addr === 'object' && addr !== null) {
             this.boundPort = (addr as AddressInfo).port;
         }
+
+        // Look for other helpers now and then, off the connection path: nothing here can slow a connection or make it fail.
+        void this.refreshPeers();
+        this.peerTimer = setInterval(() => void this.refreshPeers(), this.peerRefreshMs);
+        this.peerTimer.unref();
     }
 
     async stop(): Promise<void> {
         if (this.pingTimer) {
             clearInterval(this.pingTimer);
             this.pingTimer = null;
+        }
+        if (this.peerTimer) {
+            clearInterval(this.peerTimer);
+            this.peerTimer = null;
         }
         for (const [, p] of this.pending) {
             clearTimeout(p.timer);
@@ -425,6 +468,7 @@ export class ExtensionBridge implements ExtensionBackend {
                                     profileCount: this.exts.size,
                                     serverVersion: SERVER_VERSION,
                                     bridgePort: this.boundPort,
+                                    peers: this.peers,
                                     limits: {
                                         maxPayloadBytes: this.maxPayloadBytes,
                                         maxNodes: 5000
@@ -432,6 +476,15 @@ export class ExtensionBridge implements ExtensionBackend {
                                 }
                             })
                         );
+                        // The list in session.opened can be empty or old (the first look may still be running). Tell the
+                        // extension the fresh list as soon as it is ready, so it does not wait for the next regular ping.
+                        void this.refreshPeers().then(() => {
+                            if (socket.readyState === 1) {
+                                socket.send(
+                                    JSON.stringify({ proto: PROTO_VERSION, type: 'ping', id: randomUUID(), payload: { peers: this.peers } })
+                                );
+                            }
+                        });
                     }
                     return;
                 }
@@ -512,11 +565,11 @@ export class ExtensionBridge implements ExtensionBackend {
             for (const c of this.exts.values()) {
                 if (c.socket.readyState === 1) {
                     c.socket.send(
-                        JSON.stringify({ proto: PROTO_VERSION, type: 'ping', id: randomUUID(), payload: {} })
+                        JSON.stringify({ proto: PROTO_VERSION, type: 'ping', id: randomUUID(), payload: { peers: this.peers } })
                     );
                 }
             }
-        }, 25_000);
+        }, this.pingIntervalMs);
     }
 
     private handleResponseFromExtension(id: string, payload: unknown): void {

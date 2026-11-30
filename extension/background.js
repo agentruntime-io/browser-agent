@@ -17,6 +17,22 @@ const sockets = new Map();
 /** port -> time until which we skip it because another extension (profile) already holds that server. */
 const busyUntil = new Map();
 const BUSY_BACKOFF_MS = 5 * 60 * 1000;
+/** The ports a helper may tell us about: the helpers' own fall-forward range. Anything else is ignored. */
+const PEER_PORT_MIN = DEFAULT_WS_PORT;
+const PEER_PORT_MAX = DEFAULT_WS_PORT + WS_PORT_FALLBACK_ATTEMPTS - 1;
+
+/** Send only on an open socket: sending on a closing one makes Chrome log an error although nothing is wrong. */
+function safeSend(sock, text) {
+    if (sock.readyState !== WebSocket.OPEN) {
+        return false;
+    }
+    try {
+        sock.send(text);
+        return true;
+    } catch {
+        return false;
+    }
+}
 /** Last agent that sent a request (shown in the popup). */
 let lastRequest = null;
 
@@ -1115,7 +1131,7 @@ function connectWsRaw(port, token, failTimeMs = 10000) {
             sockets.set(port, socket);
             diag.failingSince = null;
             void chrome.storage.local.set({ everConnected: true });
-            chrome.windows.getLastFocused().then((w) => w.focused && socket.send(JSON.stringify({ proto: 1, type: 'event', id: crypto.randomUUID(), payload: { kind: 'focus', windowId: w.id } }))).catch(() => undefined);
+            chrome.windows.getLastFocused().then((w) => w.focused && safeSend(socket, JSON.stringify({ proto: 1, type: 'event', id: crypto.randomUUID(), payload: { kind: 'focus', windowId: w.id } }))).catch(() => undefined);
             socket.send(
                 JSON.stringify({
                     proto: 1,
@@ -1221,7 +1237,8 @@ async function connectAll(startPort, token, opts = {}) {
         portBackoff.clear();
     }
     const now = Date.now();
-    const todo = candidatePorts(startPort, knownPorts, manual).filter(
+    // opts.only: just these ports (helpers another helper told us about), not the usual candidates.
+    const todo = (opts.only ?? candidatePorts(startPort, knownPorts, manual)).filter(
         (p) => !sockets.has(p) && (busyUntil.get(p) ?? 0) < now && (portBackoff.get(p)?.next ?? 0) <= now
     );
     const results = await Promise.allSettled(todo.map((p) => connectWsRaw(p, token, 2500)));
@@ -1242,6 +1259,47 @@ async function connectAll(startPort, token, opts = {}) {
     return ports;
 }
 
+let connectingAnnounced = false;
+
+/**
+ * A helper tells us, in session.opened and in every ping, where the other helpers on this computer are. Connect to exactly
+ * those: no scanning, so no refused attempts for Chrome to log as errors. Only the latest list is used, so a helper that
+ * has gone stops being announced within about 25 seconds and is not tried again.
+ */
+function adoptPeers(list) {
+    if (!Array.isArray(list)) {
+        return;
+    }
+    const ports = list.filter((p) => Number.isInteger(p) && p >= PEER_PORT_MIN && p <= PEER_PORT_MAX);
+    const now = Date.now();
+    const wanted = ports.filter(
+        (p) => !sockets.has(p) && (busyUntil.get(p) ?? 0) < now && (portBackoff.get(p)?.next ?? 0) <= now
+    );
+    if (wanted.length > 0) {
+        void connectAnnounced(wanted);
+    }
+}
+
+async function connectAnnounced(ports) {
+    if (connectingAnnounced) {
+        return;
+    }
+    // A deliberate Disconnect stays respected.
+    if ((await chrome.storage.session.get('autoConnectOff')).autoConnectOff === true) {
+        return;
+    }
+    connectingAnnounced = true;
+    try {
+        await identityReady;
+        const o = await chrome.storage.local.get(['wsPort', 'sessionToken']);
+        await connectAll(Number(o.wsPort) || DEFAULT_WS_PORT, o.sessionToken || '', { only: ports });
+    } catch {
+        /* a port that did not answer is retried by the usual back-off */
+    } finally {
+        connectingAnnounced = false;
+    }
+}
+
 async function connectWs(port, token) {
     await identityReady;
     busyUntil.clear(); // a manual Connect retries everything
@@ -1257,10 +1315,12 @@ async function handleServerJson(raw, socket, port) {
             void chrome.storage.local.set({ serverBridgePort: bp });
         }
         console.info('[browser-automation] session opened', msg.payload?.sessionId, 'port', bp);
+        adoptPeers(msg.payload?.peers);
         return;
     }
     if (msg.type === 'ping' && msg.id) {
-        socket.send(JSON.stringify({ proto: 1, type: 'pong', id: msg.id, payload: {} }));
+        safeSend(socket, JSON.stringify({ proto: 1, type: 'pong', id: msg.id, payload: {} }));
+        adoptPeers(msg.payload?.peers);
         return;
     }
     if (msg.type === 'request' && msg.id && msg.payload) {
@@ -1269,7 +1329,8 @@ async function handleServerJson(raw, socket, port) {
         lastRequest = { port, method: String(method), at: Date.now() };
         try {
             const result = await dispatchRequest(method, params ?? {}, requestId);
-            socket.send(
+            safeSend(
+                socket,
                 JSON.stringify({
                     proto: 1,
                     type: 'response',
@@ -1279,7 +1340,8 @@ async function handleServerJson(raw, socket, port) {
             );
         } catch (e) {
             const code = e.code || 'internal';
-            socket.send(
+            safeSend(
+                socket,
                 JSON.stringify({
                     proto: 1,
                     type: 'response',
@@ -1371,11 +1433,7 @@ function announceFocus(windowId) {
     }
     const frame = JSON.stringify({ proto: 1, type: 'event', id: crypto.randomUUID(), payload: { kind: 'focus', windowId } });
     for (const sock of sockets.values()) {
-        try {
-            sock.send(frame);
-        } catch {
-            /* closing */
-        }
+        safeSend(sock, frame);
     }
 }
 chrome.windows.onFocusChanged.addListener(announceFocus);

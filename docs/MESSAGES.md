@@ -66,10 +66,13 @@ This document defines the **localhost WebSocket** contract between the **MCP ser
     "sessionId": "opaque-session-handle",
     "serverVersion": "0.1.0",
     "bridgePort": 18791,
+    "peers": [18793, 18795],
     "limits": { "maxPayloadBytes": 10485760, "maxNodes": 5000 }
   }
 }
 ```
+
+`peers` (optional) lists the ports of the **other** helpers the bridge found on this computer. Every AI app starts its own helper and a helper whose port is taken moves to the next free one, so the extension cannot know where they are. The bridge looks at its own port range (18791 to 18822) from Node, which logs nothing for a refused connection, and a port counts only if it answers a `ping` with a `pong` (the bridge answers that before any login). The extension connects to exactly those ports and ignores any other. The list is repeated in every `ping` (see Keepalive).
 
 **Errors:** wrong or missing token (when one is required) → close socket with code 4001 (see errors below). Max failed opens → optional rate limit.
 
@@ -190,8 +193,10 @@ Optional but recommended (timeouts configurable).
 **Bridge → extension:**
 
 ```json
-{ "proto": 1, "type": "ping", "id": "018f4624-d3a8-7f3a-9b2c-111122223333" }
+{ "proto": 1, "type": "ping", "id": "018f4624-d3a8-7f3a-9b2c-111122223333", "payload": { "peers": [18793, 18795] } }
 ```
+
+The `payload.peers` list is optional and is refreshed about every 20 seconds (a ping goes out every 25 seconds, and one right after `session.opened`). An extension that does not know it ignores it.
 
 **Extension → bridge:**
 

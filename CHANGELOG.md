@@ -1,6 +1,18 @@
 # Changelog
 
-## 0.2.3 (unreleased)
+## 0.2.4 (unreleased)
+
+Helpers on unusual ports are found without scanning, and two kinds of error lines on the extension's Errors page are gone. Extension 0.9.5.
+
+### Fixed
+- **The extension did not find every helper.** Each AI app (Claude Desktop, Cursor, the command-line daemon, other sessions) starts its own helper, and a helper whose usual port is taken moves to the next free one (18793, 18794, ...). The extension tried only 18791, 18792, 18795 and ports it had used before, and searched the rest (up to 18800) only when you pressed Connect, so an app whose helper sat on another port stayed "not connected" while the popup said Connected. Searching more ports by itself was not an option: Chrome logs every refused connection as an error on the extension's Errors page, and it would have filled it for every user.
+  - The helpers now find each other. A helper looks at its own port range (18791 to 18822) from Node, which logs nothing for a refused connection, and a port counts only if it answers a protocol `ping` with a `pong` (the helper answers that before any login, so a plain web server or any other program on the port is not reported). It tells the extension in `session.opened` and in every ping (`peers`), and sends a fresh list right after a connection opens. The extension connects to exactly those ports, ignores any port outside 18791 to 18822, and respects a deliberate Disconnect. One connected helper is enough: the extension attaches to all of them within about 25 seconds, with no scan and no refused attempts. The helper side is `server/src/peers.ts` and `bridge.ts`; the extension side is `adoptPeers()` in `extension/background.js`.
+  - Old and new mix: an old helper announces nothing (the extension keeps its usual behaviour for it), and a new helper announces the old ones too, since it finds them by ping. An old extension ignores the list.
+  - The Connect button after Disconnect still searches the whole range by hand (refused ports are logged then, as before).
+- **"WebSocket is already in CLOSING or CLOSED state"** appeared on the Errors page when the extension answered a helper (or announced a focus change) just as that helper was shutting down. The extension now sends only on an open connection (`safeSend()`).
+- Tests: `peers.test.ts` (finds the other helper and nothing else, not a silent port or a web server, sorted, leaves out its own port, leaves no session behind; announces in pings and right after login; a failing look never breaks a connection), and `server/e2e/pairing.spec.ts` in real Chromium: the extension, told about one helper only, attaches to a second helper that the first one announces, with nothing typed and no Connect pressed.
+
+## 0.2.3 (2026-11-30)
 
 The pairing token is optional again, so an install needs no extra step. Extension 0.9.4.
 
