@@ -73,7 +73,7 @@ node cli/main.mjs install
 
 Or start only the helper: `cd server && npm start`. It listens on `127.0.0.1`, accepts connections only from the extension (`chrome-extension://…` or `moz-extension://…`) or from a program that sends no `Origin` header. Web pages are refused with HTTP 403. `npm run start:require-token` also asks the extension for the pairing token.
 
-**One helper per port.** Each MCP host starts its own helper, and each helper binds its own port (shown as `BRIDGE_PORT` on stderr). The extension tries the ports from 18791 upward. If an `EADDRINUSE` error appears, another helper (or a leftover `node` process) already holds the port: free it, or set `BROWSER_AGENT_WS_PORT`.
+**One helper per port.** Each MCP host starts its own helper, and each helper binds its own port (shown as `BRIDGE_PORT` on stderr; 18791, then the next free one). The extension tries a few fixed ports by itself (18791, 18792, 18795). The helpers also look for each other (ports 18791 to 18822) and tell the extension where the others are, so one connected helper is enough for the extension to attach to all of them within about 25 seconds, without scanning ports. The popup lists every helper it is connected to. Pressing **Connect** after **Disconnect** still searches the whole range by hand. If an `EADDRINUSE` error appears, another helper (or a leftover `node` process) already holds the port: free it, or set `BROWSER_AGENT_WS_PORT`.
 
 Manual MCP config, if you do not use `install`:
 

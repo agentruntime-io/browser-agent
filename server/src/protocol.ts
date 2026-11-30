@@ -43,7 +43,14 @@ export interface SessionOpenedPayload {
     serverVersion: string;
     /** Loopback WebSocket port the bridge is listening on (same as BRIDGE_PORT on stderr). */
     bridgePort?: number;
+    /** Ports of the other helpers this one found on the computer (see peers.ts). The extension connects to them. */
+    peers?: number[];
     limits: { maxPayloadBytes: number; maxNodes: number };
+}
+
+/** Payload of a `ping` the helper sends every 25 s. `peers` is refreshed about every 20 s. */
+export interface PingPayload {
+    peers?: number[];
 }
 
 export interface BridgeRequestPayload {

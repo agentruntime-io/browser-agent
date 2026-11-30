@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "AgentRuntime Browser Agent",
-  "version": "0.9.4",
+  "version": "0.9.5",
   "description": "Lets the AI agents you run on your own computer work in your browser tabs, through a local connection only.",
   "minimum_chrome_version": "114",
   "action": {

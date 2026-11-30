@@ -39,6 +39,8 @@ function isolatedExtensionCopy(): string {
     patch('background.js', 'const STANDARD_PORTS = [18791, 18792, 18795];', 'const STANDARD_PORTS = [];');
     patch('background.js', 'const WIDE_SCAN_END = 18800;', 'const WIDE_SCAN_END = 0;');
     patch('constants.js', 'export const DEFAULT_WS_PORT = 18791;', 'export const DEFAULT_WS_PORT = 1;');
+    // A helper may announce other helpers only within the helper port range; the test helpers sit on random ports.
+    patch('background.js', 'const PEER_PORT_MAX = DEFAULT_WS_PORT + WS_PORT_FALLBACK_ATTEMPTS - 1;', 'const PEER_PORT_MAX = 65535;');
     return dest;
 }
 
@@ -187,5 +189,35 @@ test.describe('Bridge origin and pairing (Chromium)', () => {
         await expect.poll(() => open.isExtensionConnected(), { timeout: 30_000 }).toBe(true);
         expect(open.listProfiles()).toHaveLength(1);
         await popup.close();
+    });
+
+    test('the extension finds a second helper that the first one announces, with no scan and nothing typed', async () => {
+        // Two helpers on random ports. The extension is told about only the first; the first announces the second.
+        const second = new ExtensionBridge({ port: 0, requireSessionToken: false, discoverPeers: async () => [] });
+        await second.start();
+        const first = new ExtensionBridge({
+            port: 0,
+            requireSessionToken: false,
+            discoverPeers: async () => [second.boundPort],
+            pingIntervalMs: 500,
+            peerRefreshMs: 200
+        });
+        await first.start();
+        try {
+            const popup = await context.newPage();
+            await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+            await popup.locator('summary', { hasText: 'Advanced' }).click();
+            await popup.locator('#port').fill(String(first.boundPort));
+            await popup.locator('#token').fill('');
+            await popup.locator('#connect').dispatchEvent('click');
+            await expect.poll(() => first.isExtensionConnected(), { timeout: 30_000 }).toBe(true);
+            // Nobody typed the second port and nobody pressed Connect again: the first helper's announcement did it.
+            await expect.poll(() => second.isExtensionConnected(), { timeout: 20_000 }).toBe(true);
+            expect(second.listProfiles()).toHaveLength(1);
+            await popup.close();
+        } finally {
+            await first.stop();
+            await second.stop();
+        }
     });
 });
