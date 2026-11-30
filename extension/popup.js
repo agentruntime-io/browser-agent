@@ -53,7 +53,8 @@ async function tabInfo(id) {
 //   pairing     a helper is running but refused our token     [Connect now] [Copy command]
 const INSTALL_CMD = 'npx @agentruntime-labs/browser-agent install';
 const START_CMD = 'browser-agent daemon';
-const TOKEN_CMD = 'browser-agent token';
+// npx, because most people installed with `npx ... install` and have no `browser-agent` command on their PATH.
+const TOKEN_CMD = 'npx @agentruntime-labs/browser-agent token';
 
 function connState(st) {
     if (st.connected) return 'connected';
@@ -82,7 +83,7 @@ function renderConnection(st, ports) {
         pairing: {
             pill: 'Needs token',
             title: 'Pairing token needed',
-            text: 'The helper is running but does not know this browser yet. Run the command below in a terminal, paste the result under Advanced, Pairing token, then press Connect. You only do this once.'
+            text: 'The helper is running and asks for a pairing token (it was started with --require-token). Run the command below in a terminal, paste the result under Advanced, Pairing token, then press Connect. You only do this once.'
         },
         stopped: {
             pill: 'Not connected',
@@ -261,7 +262,7 @@ $('connect').onclick = async () => {
         r?.ok
             ? 'Connected.'
             : st.tokenRejected
-              ? 'The helper did not accept that token. Run browser-agent token and paste the result.'
+              ? `The helper did not accept that token. Run ${TOKEN_CMD} and paste the result.`
               : 'No helper found yet. It will connect by itself when it is running.',
         r?.ok ? 'ok' : 'err'
     );
@@ -387,7 +388,7 @@ $('copyPairing').onclick = async () => {
     const token = $('token').value.trim();
     const block = [
         `WebSocket port: ${port}`,
-        `Pairing token: ${token ? '(set in the popup; show it with: browser-agent token)' : '(empty: run browser-agent token and paste it in the popup)'}`,
+        `Pairing token: ${token ? `(set in the popup; show it with: ${TOKEN_CMD})` : '(empty: only needed if the helper runs with --require-token)'}`,
         '',
         'Deep link: ' + chrome.runtime.getURL(`popup.html#port=${encodeURIComponent(String(port))}`)
     ].join('\n');

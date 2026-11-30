@@ -64,7 +64,7 @@ test.describe('Bridge origin and pairing (Chromium)', () => {
     let extensionId: string;
     /** Token on. */
     let paired: ExtensionBridge;
-    /** Token off, the old --insecure-no-token setup: only the Origin check protects it. */
+    /** Token off, the default: only the Origin check protects it. */
     let open: ExtensionBridge;
     /** Serves the "web page" that tries to connect. */
     let pageServer: Server;
@@ -159,7 +159,7 @@ test.describe('Bridge origin and pairing (Chromium)', () => {
         await popup.locator('#token').fill('');
         await popup.locator('#connect').dispatchEvent('click');
         await expect(popup.locator('#connTitle')).toHaveText('Pairing token needed', { timeout: 20_000 });
-        await expect(popup.locator('#cmdBox')).toHaveText('browser-agent token');
+        await expect(popup.locator('#cmdBox')).toHaveText('npx @agentruntime-labs/browser-agent token');
         expect(paired.isExtensionConnected()).toBe(false);
 
         // A wrong token is refused the same way.
@@ -174,6 +174,18 @@ test.describe('Bridge origin and pairing (Chromium)', () => {
         await expect.poll(() => paired.isExtensionConnected(), { timeout: 30_000 }).toBe(true);
         await expect(popup.locator('#connTitle')).toHaveText('Connected', { timeout: 20_000 });
         expect(paired.listProfiles()).toHaveLength(1);
+        await popup.close();
+    });
+
+    test('the extension connects with no token at all when the helper does not ask for one (the default)', async () => {
+        const popup = await context.newPage();
+        await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+        await popup.locator('summary', { hasText: 'Advanced' }).click();
+        await popup.locator('#port').fill(String(open.boundPort));
+        await popup.locator('#token').fill(''); // the popup pre-fills the token saved in the previous test
+        await popup.locator('#connect').dispatchEvent('click');
+        await expect.poll(() => open.isExtensionConnected(), { timeout: 30_000 }).toBe(true);
+        expect(open.listProfiles()).toHaveLength(1);
         await popup.close();
     });
 });

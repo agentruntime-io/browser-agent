@@ -1,6 +1,6 @@
 {
   "name": "@agentruntime-labs/browser-agent",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Let the AI apps you run on your own computer work in your real browser tabs: MCP server, command line and Chrome extension",
   "type": "module",
   "bin": {

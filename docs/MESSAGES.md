@@ -33,9 +33,9 @@ This document defines the **localhost WebSocket** contract between the **MCP ser
 
 ### Startup (MCP / bridge)
 
-1. Bridge reads the **pairing token** (256 bits, base64url) from `~/.ar_browser/bridge-token`, creating the file on first start. One token per computer, shared by every helper process.  
-2. The WebSocket handshake is checked first: an `Origin` header that is not `chrome-extension://<id>` or `moz-extension://<id>` is refused with HTTP 403 (a handshake with no `Origin` comes from a program, not a page, and goes on to the token check).  
-3. `browser-agent token` prints the token. The user pastes it into the popup once; the extension keeps it and sends it in `session.open`.
+1. The WebSocket handshake is checked first: an `Origin` header that is not `chrome-extension://<id>` or `moz-extension://<id>` is refused with HTTP 403 (a handshake with no `Origin` comes from a program, not a page, and goes on). This is always on.  
+2. By default the bridge asks for nothing more: the extension connects by itself.  
+3. With `--require-token` (or `BROWSER_AGENT_REQUIRE_TOKEN=1`) the bridge also reads a **pairing token** (256 bits, base64url) from `~/.ar_browser/bridge-token`, creating the file on first start: one token per computer, shared by every helper process. `browser-agent token` prints it. The user pastes it into the popup once; the extension keeps it and sends it in `session.open`.
 
 ### First message after connect (extension → bridge)
 
@@ -47,7 +47,7 @@ This document defines the **localhost WebSocket** contract between the **MCP ser
   "type": "session.open",
   "id": "550e8400-e29b-41d4-a716-446655440000",
   "payload": {
-    "token": "<sessionSecret>",
+    "token": "<sessionSecret, or empty when the bridge does not require one>",
     "extensionId": "<chrome.runtime.id>",
     "client": "browser_agent_ext",
     "clientVersion": "0.1.0"
@@ -71,9 +71,9 @@ This document defines the **localhost WebSocket** contract between the **MCP ser
 }
 ```
 
-**Errors:** wrong token → close socket with **policy violation** (see errors below). Max failed opens → optional rate limit.
+**Errors:** wrong or missing token (when one is required) → close socket with code 4001 (see errors below). Max failed opens → optional rate limit.
 
-**Why:** Without this, **any local process** that can speak WebSocket to loopback may be able to drive the extension unless gated solely by `Origin` checks (which are [inconsistent or absent for some clients](https://github.com/ofershap/real-browser-mcp/blob/main/mcp-server/src/bridge.ts)—**do not rely** on Origin alone). So both are used: the Origin check keeps web pages out (a page cannot change its `Origin`), and the token keeps out other programs and other extensions.
+**Why:** Without any check, **any local process** that can speak WebSocket to loopback may be able to drive the extension, and so can any web page open in the browser. The Origin check keeps web pages out: a page cannot change its `Origin`. It does not keep out a program that sends no `Origin` or another installed extension (`Origin` checks are [inconsistent or absent for some clients](https://github.com/ofershap/real-browser-mcp/blob/main/mcp-server/src/bridge.ts)). The optional token covers those two: an extension or another user's program cannot read `~/.ar_browser/bridge-token`. A program running as you can read it, so it is not a defence against malware running as you.
 
 ---
 

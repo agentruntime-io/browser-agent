@@ -19,7 +19,7 @@ Usage:
   browser-agent uninstall [options]
   browser-agent doctor
   browser-agent paths
-  browser-agent token                   print the pairing token to paste into the extension (once)
+  browser-agent token                   print the pairing token (only needed if the helper runs with --require-token)
   browser-agent status | tabs | shot | call <tool> ...   control the browser from a shell (see: browser-agent help-control)
 
 Install options:
@@ -30,6 +30,7 @@ Install options:
   --port <n>        WebSocket port when only one host    (default: 18791)
   --cursor-port <n> Port for Cursor                      (default: 18791)
   --claude-port <n> Port for Claude                      (default: 18792)
+  --require-token   Make the helper ask the extension for a pairing token (see: browser-agent token). Off by default.
 
 Examples:
   npx @agentruntime-labs/browser-agent install
@@ -44,10 +45,12 @@ function parseFlags(argv) {
     claude: true,
     cursorPort: 18791,
     claudePort: 18792,
+    requireToken: false,
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === '--cursor') flags.cursor = true;
+    if (a === '--require-token') flags.requireToken = true;
+    else if (a === '--cursor') flags.cursor = true;
     else if (a === '--no-cursor') flags.cursor = false;
     else if (a === '--claude') flags.claude = true;
     else if (a === '--no-claude') flags.claude = false;
@@ -92,6 +95,7 @@ function cmdInstall(flags) {
       mainJs: SERVER_MAIN,
       port: t.port,
       remove: false,
+      requireToken: flags.requireToken,
     });
     writeMcpFile(t.path, doc);
     console.log(`Updated ${t.label}: ${t.path} (port ${t.port})`);
@@ -100,13 +104,14 @@ function cmdInstall(flags) {
 Next:
   1. Chrome extension: ${EXTENSION_DIR}
      (Chrome Web Store when published — until then: Load unpacked)
-  2. Restart Cursor / Claude Desktop
-  3. Pair the extension once: run  browser-agent token  and paste the result into the extension popup
-     (Advanced → Pairing token), then press Connect. The helper refuses any program or web page that does not have it.
-
-Upgrading from an earlier version? The old setup ran the helper without a token. This install turned it on, so the
-extension shows "Pairing token needed" until you do step 3.
+  2. Restart Cursor / Claude Desktop. The extension connects by itself.
 `);
+  if (flags.requireToken) {
+    console.log(`The helper now asks for a pairing token. Pair each browser once: run
+  npx @agentruntime-labs/browser-agent token
+and paste the result into the extension popup (Advanced → Pairing token), then press Connect.
+`);
+  }
 }
 
 async function cmdToken() {
@@ -117,7 +122,10 @@ async function cmdToken() {
   const { token, file } = await pairingToken();
   // Token alone on stdout, so it can be piped: browser-agent token | clip
   console.log(token);
-  console.error(`Paste it in the extension popup: Advanced → Pairing token, then Connect. Stored in ${file} (delete the file to make a new one).`);
+  console.error(
+    `Paste it in the extension popup: Advanced → Pairing token, then Connect. Stored in ${file} (delete the file to make a new one). ` +
+      'The helper only checks it when it runs with --require-token (or BROWSER_AGENT_REQUIRE_TOKEN=1).'
+  );
 }
 
 function cmdUninstall(flags) {

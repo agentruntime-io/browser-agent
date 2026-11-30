@@ -15,14 +15,17 @@ We aim to acknowledge a report within 5 working days. We will tell you when it i
 ## What is in scope
 
 - The helper (`server/`, `cli/`) and the extension (`extension/`): for example a web page or another program on the
-  computer gaining control of the browser, the pairing token leaking, or a tool acting outside the tab mode the user set.
+  computer gaining control of the browser, the pairing token (when turned on) leaking, or a tool acting outside the tab
+  mode the user set.
 - The packages published on npm as `@agentruntime-labs/browser-agent`.
 
 ## Known design limits (not vulnerabilities)
 
 - An agent you connect can do what you can do on the tabs its tab mode allows. Use the tab modes and the opt-in
   confirmations described in [docs/SAFETY.md](docs/SAFETY.md).
-- A program running as you on your computer can read `~/.ar_browser/bridge-token` and act as the extension.
+- A program running as you on your computer can act as the extension: without the pairing token it can simply connect,
+  and with `--require-token` it can read `~/.ar_browser/bridge-token`. The token is there for other extensions and other
+  users' programs, not for malware running as you.
 
 ## Supported versions
 

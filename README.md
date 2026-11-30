@@ -24,7 +24,7 @@ The extension does nothing on its own: it is the browser half of a helper that r
    ```
    It adds the `browser-agent` server to Claude Desktop and Cursor (a `.bak-<time>` copy of each config is saved first). Restart them afterwards. For a plain command line with no AI app: `npm install -g @agentruntime-labs/browser-agent`, then `browser-agent status`.
 2. **Install the extension.** Chrome: from the Chrome Web Store (link to be added at publication), or **Load unpacked** the `extension/` folder from the npm package or this repository. Firefox (experimental): build a Firefox copy, see [docs/FIREFOX.md](docs/FIREFOX.md).
-3. **Pair it, once.** Run `browser-agent token`, click the extension icon, open **Advanced**, paste the **Pairing token**, press **Connect**. The popup shows **Connected**. Give each Chrome profile a name in the popup.
+3. **Check it.** Click the extension icon: the popup shows **Connected** (it connects by itself; there is nothing to pair). Give each Chrome profile a name there. Want the helper to also ask for a secret? See `BROWSER_AGENT_REQUIRE_TOKEN` below.
 4. **Try it:** `browser-agent call get_current_tab`, or ask your AI app to take a screenshot of the current tab.
 
 ## What you control
@@ -47,6 +47,7 @@ Optional environment variables for the helper:
 | `BROWSER_AGENT_CONFIRM_CROSS_ORIGIN=1` | Ask you in the browser before navigating to a different site. |
 | `BROWSER_AGENT_CONFIRM_TAB_CLOSE=1` | Ask you before a tab is closed. |
 | `BROWSER_AGENT_ALLOW_EVAL=1` | Allow `browser_evaluate` (see above). |
+| `BROWSER_AGENT_REQUIRE_TOKEN=1` | Make the helper also ask the extension for a **pairing token** (same as `--require-token`, or `browser-agent install --require-token`). Show the token with `npx @agentruntime-labs/browser-agent token` and paste it once in the popup (**Advanced**, **Pairing token**, **Connect**); the popup says "Pairing token needed" until you do. It keeps out other browser extensions and other users' programs on the computer. Off by default: web pages are already refused without it. |
 | `BROWSER_AGENT_PACING=1` | A short, varying wait between actions and step-by-step typing, for pages that react to every click or keystroke. Also `BROWSER_AGENT_PACING_MIN_MS` (400) and `BROWSER_AGENT_PACING_MAX_MS` (1200). |
 
 Older names still work with a warning: `BROWSER_AUTOMATION_*` for every setting, and `BROWSER_AGENT_HUMAN_LIKE*` for pacing.
@@ -60,7 +61,7 @@ On first start the helper creates `~/.ar_browser/`:
 | `logs/` | Session log (JSON lines) and screenshots. It holds tool arguments (including text an agent typed) and the first part of each result. Delete it when you like. |
 | `sessions/` | State, so an agent can resume a session. |
 | `skills/` | Skill files for agents (copied from `skills/`). |
-| `bridge-token` | The pairing token (one secret per computer). |
+| `bridge-token` | The pairing token (one secret per computer). Only created when the helper runs with `--require-token`, or when you run `browser-agent token`. |
 
 ## Run from source
 
@@ -70,7 +71,7 @@ npm install            # repository root: needed for the shell commands (status,
 node cli/main.mjs install
 ```
 
-Or start only the helper: `cd server && npm start`. It listens on `127.0.0.1`, accepts connections only from the extension (`chrome-extension://…` or `moz-extension://…`) or from a program that sends no `Origin` header, and requires the pairing token. Web pages are refused with HTTP 403. `npm run start:insecure` turns the token off for development; web pages are still refused.
+Or start only the helper: `cd server && npm start`. It listens on `127.0.0.1`, accepts connections only from the extension (`chrome-extension://…` or `moz-extension://…`) or from a program that sends no `Origin` header. Web pages are refused with HTTP 403. `npm run start:require-token` also asks the extension for the pairing token.
 
 **One helper per port.** Each MCP host starts its own helper, and each helper binds its own port (shown as `BRIDGE_PORT` on stderr). The extension tries the ports from 18791 upward. If an `EADDRINUSE` error appears, another helper (or a leftover `node` process) already holds the port: free it, or set `BROWSER_AGENT_WS_PORT`.
 

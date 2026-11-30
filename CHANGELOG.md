@@ -1,6 +1,19 @@
 # Changelog
 
-## 0.2.2 (unreleased)
+## 0.2.3 (unreleased)
+
+The pairing token is optional again, so an install needs no extra step. Extension 0.9.4.
+
+### Changed
+- **No pairing step by default.** 0.2.2 made the helper ask the extension for a pairing token, which meant every new install had to run `browser-agent token` and paste the result into the popup. That step is now opt-in. The Origin check from 0.2.2 stays on and is what keeps web pages out: a page cannot change its `Origin`, and the bridge refuses every handshake that is not from the extension's own origin (HTTP 403).
+  - What is given up by default: another installed browser extension, or another user's program on the computer, could connect and act as your extension. A program running as you could always do this, with or without a token (it can read the token file). If you want the token, turn it on: `browser-agent install --require-token`, or start the helper with `--require-token`, or set `BROWSER_AGENT_REQUIRE_TOKEN=1`. Then run `npx @agentruntime-labs/browser-agent token` and paste the result into the popup once (Advanced, Pairing token, Connect).
+  - `browser-agent install` writes no flag by default. The old `--insecure-no-token` flag is accepted and does nothing (it names the new default); `npm run start:insecure` is replaced by `npm run start:require-token`.
+  - `~/.ar_browser/bridge-token` is now only created when the token is required or when you run `browser-agent token`.
+  - Code: `tokenRequired()` in `server/src/bridgeToken.ts`; `serverEntry()` and `applyBrowserServer()` in `cli/mcp.mjs` take `requireToken`.
+- **Popup and messages name a command that works.** The "Pairing token needed" state (shown only when a helper that requires the token refuses the connection) now says `npx @agentruntime-labs/browser-agent token`. 0.2.2 said `browser-agent token`, which does not exist on the PATH of anyone who installed with `npx`.
+- Tests: `bridgeToken.test.ts` (when the token is required), `cliMcp.test.ts` (install writes no flag by default, `--require-token` when asked), and `server/e2e/pairing.spec.ts` (the extension connects with no token when none is required, and is asked for one when it is).
+
+## 0.2.2 (2026-11-29)
 
 A security fix for the local connection, renames, an installer fix, a Firefox build and a popup button. Extension 0.9.3.
 
