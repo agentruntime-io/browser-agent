@@ -30,10 +30,10 @@
     "node": ">=18"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.29.0",
-    "jimp": "^1.6.0",
-    "ws": "^8.20.1",
-    "zod": "^4.4.3"
+    "@modelcontextprotocol/sdk": "^1.32.0",
+    "jimp": "^1.7.0",
+    "ws": "^8.23.0",
+    "zod": "^4.6.7"
   },
   "publishConfig": {
     "access": "public"
